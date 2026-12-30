@@ -6,7 +6,7 @@ with an **evaluation pipeline** (tool accuracy, keyword checks, LLM-as-judge, la
 
 Built with Python and the Google Gemini API (`google-genai`).
 
-**[Interactive map of the project](agent-map.html)**: every file, how they connect, and the journey of one question step by step.
+**[Interactive map of the project](https://dimitrisvolotopoulos.github.io/energy-docs-agent/agent-map.html)**: every file, how they connect, and the journey of one question step by step.
 
 ## What it does
 

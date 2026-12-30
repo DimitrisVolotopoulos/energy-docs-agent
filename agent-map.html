@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Χάρτης του agent</title>
+<meta name="claude:search" content="Διαδραστικός χάρτης ενός μικρού AI agent σε Python με RAG και εργαλεία. Ο αναγνώστης επιλέγει κάθε αρχείο για να δει τον ρόλο του, τις συναρτήσεις του και τις συνδέσεις του, και ακολουθεί βήμα-βήμα τη διαδρομή μιας ερώτησης. Μοιάζει με διάγραμμα αρχιτεκτονικής λογισμικού με οδηγό μελέτης.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e9f3ee);--mute:light-dark(#4a5550,#9fb3a9);--green:#00a862;--mist:light-dark(#eafaf2,#0f2a1d);--line:light-dark(#d5ddd9,#244234);--node:light-dark(#ffffff,#0c1d15);--gnode:light-dark(#dff6ea,#123a28)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0 0 .4em}
+h1{font-size:clamp(32px,5vw,48px);font-weight:700}h2{font-size:clamp(24px,3.4vw,32px);font-weight:700}h3{font-size:19px;font-weight:500}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+p{margin:.3em 0 .8em;max-width:70ch}.lead{color:var(--mute);font-size:17px}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.92em;background:var(--mist);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,g.n:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:18px}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;min-width:640px;height:auto}
+.n rect{fill:var(--node);stroke:var(--ink);stroke-width:1;transition:fill .2s,stroke .2s}
+.n.g rect{fill:var(--gnode);stroke:var(--green)}
+.n{cursor:pointer}.n:hover rect{stroke-width:2}
+.n.on rect{fill:var(--green);stroke:var(--green);stroke-width:2}
+.n.on text{fill:#fff}
+.n.sel rect{stroke:var(--green);stroke-width:3}
+.t1{font:600 15px Inter,sans-serif;fill:var(--ink)}.t2{font:400 12.5px Inter,sans-serif;fill:var(--mute)}
+.reg{fill:none;stroke:var(--line);stroke-dasharray:5 5}.regl{font:500 13px Inter,sans-serif;fill:var(--mute)}
+.ar{fill:none;stroke:var(--mute);stroke-width:1.4}.al{font:400 12px Inter,sans-serif;fill:var(--mute)}
+#panel{border:1px solid var(--line);border-radius:12px;padding:20px 22px;background:var(--bg)}
+#panel .kind{font-size:13px;color:var(--green);font-weight:600;margin-bottom:4px}
+#panel ul{padding-left:20px;margin:.2em 0 .8em}#panel li{margin:.25em 0}
+#panel .say{background:var(--mist);border-radius:8px;padding:12px 14px;font-size:15px}
+.lab{font-size:13px;font-weight:600;color:var(--mute);margin-top:12px}
+</style>
+<section class="band"><div class="wrap">
+<h1>Χάρτης του agent</h1>
+<p class="lead">Η αρχιτεκτονική του project σε μία εικόνα. Επιλέγοντας ένα αρχείο εμφανίζονται ο ρόλος του, οι βασικές συναρτήσεις του, οι συνδέσεις του με τα υπόλοιπα αρχεία και το πότε εκτελείται. Στη συνέχεια παρουσιάζεται βήμα-βήμα η διαδρομή μιας ερώτησης μέσα στο σύστημα.</p>
+<div class="top">
+<div class="scroll">
+<svg id="map" viewBox="0 0 900 590" role="img" aria-label="Διάγραμμα με τα αρχεία του project και πώς συνδέονται μεταξύ τους και με το Gemini">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>
+<rect class="reg" x="20" y="12" width="640" height="566" rx="16"/><text class="regl" x="36" y="34">Τοπικός υπολογιστής</text>
+<rect class="reg" x="680" y="12" width="210" height="340" rx="16"/><text class="regl" x="696" y="34">Servers της Google (μέσω API)</text>
+<path class="ar" d="M210 98H246" marker-end="url(#ah)"/>
+<path class="ar" d="M420 98H456" marker-end="url(#ah)"/>
+<path class="ar" d="M335 70V54H785V68" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text class="al" x="470" y="48">κείμενα → αριθμοί</text>
+<path class="ar" d="M520 228V128" marker-end="url(#ah)"/>
+<path class="ar" d="M600 228V170H760V128" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text class="al" x="612" y="164">ερώτηση → αριθμοί</text>
+<path class="ar" d="M210 258H246" marker-end="url(#ah)"/>
+<path class="ar" d="M420 258H456" marker-end="url(#ah)"/>
+<path class="ar" d="M380 288V318H785V288" marker-start="url(#ah)" marker-end="url(#ah)"/>
+<text class="al" x="470" y="338">συζήτηση ⇄ «θέλω εργαλείο» ή απάντηση</text>
+<path class="ar" d="M210 418H246" marker-end="url(#ah)"/>
+<path class="ar" d="M420 418H456" marker-end="url(#ah)"/>
+<path class="ar" d="M300 390V290" marker-end="url(#ah)"/>
+<text class="al" x="160" y="352">ρωτάει τον agent</text>
+<g id="nodes"></g>
+</svg>
+</div>
+<aside id="panel" aria-live="polite"></aside>
+</div>
+</div></section>
+
+<style>
+.step{background:var(--mist)}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:820px){.sgrid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--bg);border-radius:12px;padding:22px 24px;border:1px solid var(--line)}
+.num{font:700 52px/1 "Space Grotesk",sans-serif;color:var(--green)}
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.dots span{width:26px;height:6px;border-radius:3px;background:var(--line)}.dots span.on{background:var(--green)}
+.nav{display:flex;gap:10px;flex-wrap:wrap}
+.nav .pri{background:var(--green);border-color:var(--green);color:#fff}
+.where{font-size:14px;color:var(--mute);margin-top:6px}
+</style>
+<section class="band step"><div class="wrap">
+<h2>Το ταξίδι μιας ερώτησης</h2>
+<p>Παράδειγμα: «Ένα κλιματιστικό 1200W δουλεύει 8 ώρες τη μέρα για 30 μέρες με την ημερήσια χρέωση. Πόσο θα κοστίσει;». Με το «Επόμενο» επισημαίνονται στον χάρτη τα αρχεία που συμμετέχουν σε κάθε βήμα.</p>
+<div class="sgrid">
+<div class="card">
+<div class="num" id="snum">0</div>
+<h3 id="stitle"></h3>
+<p id="stext"></p>
+<div class="where" id="swhere"></div>
+<div class="dots" id="sdots"></div>
+<div class="nav"><button id="prev">Προηγούμενο</button><button id="next" class="pri">Επόμενο</button><button id="show">Δες στον χάρτη</button></div>
+</div>
+<div class="card">
+<h3>Το πινγκ-πονγκ με μια ματιά</h3>
+<div id="ping"></div>
+</div>
+</div>
+</div></section>
+
+<style>
+.ping{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 12px;font-size:15px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ping:last-child{border:0}.ping b{font-weight:600;color:var(--green)}
+.cmds{display:grid;gap:10px;margin-top:14px}
+.cmd{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;border-top:1px solid var(--line);padding-top:12px}
+.cmd .i{font:700 28px/1 "Space Grotesk",sans-serif;color:var(--green)}
+.cmd pre{margin:6px 0 0;background:var(--mist);padding:8px 12px;border-radius:8px;font:14px ui-monospace,Consolas,monospace;overflow-x:auto}
+</style>
+<section class="band"><div class="wrap">
+<h2>Σειρά εκτέλεσης</h2>
+<p>Οι εντολές στο τερματικό και τι ξεκινά η καθεμία.</p>
+<div class="cmds" id="cmds"></div>
+</div></section>
+
+<style>
+.calls{display:grid;gap:0;margin-top:10px}
+.call{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr) minmax(0,1.6fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:center}
+.call .ar2{color:var(--green);font-weight:700;text-align:center}
+.call .why{color:var(--mute);font-size:15px}
+@media(max-width:640px){.call{grid-template-columns:minmax(0,1fr) 30px minmax(0,1fr)}.call .why{grid-column:1/-1}}
+.gl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:14px}
+.gl div{border-top:3px solid var(--green);padding-top:10px}
+.gl b{display:block;font-family:"Space Grotesk",sans-serif;font-size:18px;margin-bottom:2px}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Ποιο αρχείο καλεί ποιο</h2>
+<p>Κάθε γραμμή δείχνει ποιο αρχείο χρησιμοποιεί ποιο και για ποιον λόγο. Στην Python αυτό φαίνεται από τις εντολές <code>import</code> στην αρχή κάθε αρχείου.</p>
+<div class="calls" id="calls"></div>
+</div></section>
+
+<section class="band step"><div class="wrap">
+<h2>Βασικοί όροι</h2>
+<div class="gl" id="gl"></div>
+</div></section>
+
+<script>
+{
+const N={
+docs:{x:40,y:70,t:"docs/",s:"τα έγγραφα",kind:"Φάκελος",
+ what:"Ο φάκελος με τα έγγραφα στα οποία αναζητά ο agent (PDF, .md ή .txt). Προς το παρόν περιέχει έναν δοκιμαστικό, φανταστικό οδηγό ενεργειακής εξοικονόμησης.",
+ fns:[],talks:["Τον διαβάζει το ingest.py"],when:"Ενημερώνεται όταν προστίθενται νέα έγγραφα. Στη συνέχεια εκτελείται ξανά το python ingest.py.",
+ say:"Η πηγή γνώσης του agent. Για την προσθήκη νέων εγγράφων αρκεί η τοποθέτησή τους εδώ και η εκ νέου δημιουργία του ευρετηρίου."},
+ingest:{x:250,y:70,t:"ingest.py",s:"προετοιμασία, 1 φορά",kind:"Αρχείο Python",
+ what:"Διαβάζει τα έγγραφα, τα κόβει σε κομμάτια (chunks) με επικάλυψη, στέλνει κάθε κομμάτι στο Gemini για να γίνει αριθμοί (embedding) και τα αποθηκεύει. Είναι το πρώτο μισό του RAG.",
+ fns:["load_documents: διαβάζει τα αρχεία, κρατάει πηγή και σελίδα","chunk_text: κόβει σε κομμάτια ~900 χαρακτήρων, με 150 επικάλυψη","embed_texts: κλήση API, κείμενο → 3072 αριθμοί, κανονικοποίηση","main: τα τρέχει όλα με τη σειρά"],
+ talks:["Διαβάζει από docs/","Ζητάει embeddings από το Gemini","Γράφει στο index/","Παίρνει ρυθμίσεις από config.py"],
+ when:"Μία φορά, με python ingest.py, και ξανά μόνο αν αλλάξουν τα έγγραφα.",
+ say:"Διαβάζει τα έγγραφα, τα κόβει σε κομμάτια, τα κάνει embeddings μέσω Gemini και τα αποθηκεύει, ώστε μετά η αναζήτηση να είναι γρήγορη."},
+index:{x:460,y:70,t:"index/",s:"chunks + αριθμοί",kind:"Φάκελος (φτιάχνεται αυτόματα)",
+ what:"Το «ευρετήριο». Έχει δύο αρχεία: chunks.json με τα κομμάτια κειμένου (και πηγή, σελίδα) και vectors.npy με τους αριθμούς του κάθε κομματιού.",
+ fns:[],talks:["Το γράφει το ingest.py","Το διαβάζει το tools.py (Retriever)"],when:"Φτιάχνεται από το ingest.py. Το διαβάζει ο agent σε κάθε αναζήτηση.",
+ say:"Τοπική αποθήκευση των chunks και των embeddings τους, ώστε να μη χρειάζεται επανυπολογισμός σε κάθε ερώτηση."},
+embed:{x:700,y:70,t:"Gemini embeddings",s:"κείμενο → αριθμοί",g:1,kind:"Μοντέλο της Google",
+ what:"Το μοντέλο gemini-embedding-001. Παίρνει κείμενο και δίνει πίσω 3072 αριθμούς που αποτυπώνουν το νόημά του. Κείμενα με παρόμοιο νόημα έχουν παρόμοιους αριθμούς.",
+ fns:[],talks:["Το καλεί το ingest.py για τα έγγραφα","Το καλεί το tools.py για κάθε ερώτηση"],when:"Στο ingest και σε κάθε αναζήτηση.",
+ say:"Μετατρέπει το κείμενο σε διανύσματα, ώστε η αναζήτηση να γίνεται με βάση το νόημα και όχι μόνο με κοινές λέξεις."},
+chat:{x:40,y:230,t:"chat.py",s:"ο χρήστης ρωτά",kind:"Αρχείο Python",
+ what:"Η διεπαφή στο τερματικό. Ζητά από τον χρήστη μια ερώτηση, τη μεταβιβάζει στον agent και εμφανίζει τα εργαλεία που κλήθηκαν, την απάντηση και στατιστικά (βήματα, χρόνος, tokens). Διατηρεί επίσης ιστορικό για διαδοχικές ερωτήσεις.",
+ fns:["main: βρόχος while True, input() για την ερώτηση, exit και reset"],
+ talks:["Φτιάχνει και καλεί τον EnergyAgent από το agent.py"],when:"Με python chat.py, για συνομιλία με τον agent.",
+ say:"Αποτελεί μόνο τη διεπαφή. Η λογική βρίσκεται στο agent.py, γι' αυτό ο ίδιος agent χρησιμοποιείται και από το web demo και από το evaluation."},
+agent:{x:250,y:230,t:"agent.py",s:"ο βρόχος",kind:"Αρχείο Python, η καρδιά",
+ what:"Εδώ ζει ο agent. Στέλνει στο Gemini τη συζήτηση, τους κανόνες (system prompt) και το «μενού» εργαλείων. Αν το Gemini ζητήσει εργαλείο, το εκτελεί μέσω tools.py και του γυρνάει το αποτέλεσμα. Επαναλαμβάνει μέχρι να πάρει τελική απάντηση, το πολύ 6 φορές.",
+ fns:["SYSTEM_PROMPT: οι 5 κανόνες συμπεριφοράς","AgentResult: απάντηση + εργαλεία + tokens + χρόνος + βήματα","EnergyAgent.__init__: ενώνει σύνδεση, εργαλεία, κανόνες, temperature 0.2","EnergyAgent.ask: ο βρόχος ρώτα → εργαλείο → ξανά → απάντηση"],
+ talks:["Μιλάει με το Gemini LLM (API)","Καλεί τα εργαλεία του tools.py","Το καλούν chat.py, app_streamlit.py, run_eval.py","Παίρνει ρυθμίσεις από config.py"],
+ when:"Σε κάθε ερώτηση.",
+ say:"Ο βρόχος του agent: το μοντέλο αποφασίζει και ο κώδικας εκτελεί. Επειδή το μοντέλο δεν διατηρεί μνήμη, σε κάθε κλήση αποστέλλεται ολόκληρη η συζήτηση."},
+tools:{x:460,y:230,t:"tools.py",s:"αναζήτηση + υπολογισμός",kind:"Αρχείο Python, τα «χέρια»",
+ what:"Τα δύο εργαλεία του agent και οι περιγραφές τους. Το Gemini δεν βλέπει τον κώδικα, βλέπει μόνο τις περιγραφές και με βάση αυτές αποφασίζει πότε να τα ζητήσει.",
+ fns:["Retriever.search: ερώτηση → αριθμοί, σύγκριση με όλα τα chunks (cosine similarity), τα 4 καλύτερα","calculate_energy_cost: W/1000 × ώρες × μέρες × τιμή","FUNCTION_DECLARATIONS: όνομα, περιγραφή, παράμετροι κάθε εργαλείου","make_tool_runner: εκτελεί το εργαλείο που ζητήθηκε, με try/except"],
+ talks:["Διαβάζει το index/","Ζητάει embedding της ερώτησης από το Gemini","Το καλεί το agent.py"],
+ when:"Όποτε το Gemini ζητήσει εργαλείο.",
+ say:"Τα εργαλεία και οι περιγραφές τους. Ό,τι γίνεται με κώδικα με σιγουριά, όπως οι πράξεις, το κάνει ο κώδικας και όχι το LLM."},
+llm:{x:700,y:230,t:"Gemini LLM",s:"αποφασίζει, γράφει",g:1,kind:"Μοντέλο της Google, ο «εγκέφαλος»",
+ what:"Το gemini-3.5-flash-lite. Καταλαβαίνει την ερώτηση, αποφασίζει αν χρειάζεται εργαλείο και ποιο, βγάζει τα νούμερα από την ερώτηση και γράφει την τελική απάντηση. Δεν εκτελεί τίποτα μόνο του και δεν θυμάται τίποτα από κλήση σε κλήση.",
+ fns:[],talks:["Το καλεί το agent.py σε κάθε βήμα","Το καλεί το run_eval.py ως «κριτή»"],when:"2-3 φορές σε κάθε ερώτηση.",
+ say:"Ο εγκέφαλος: καταλαβαίνει και αποφασίζει. Ο agent είναι το Gemini μαζί με τον κώδικα γύρω του."},
+evalset:{x:40,y:390,t:"eval_set.json",s:"9 ερωτήσεις ελέγχου",kind:"Αρχείο δεδομένων",
+ what:"Οι 9 ερωτήσεις ελέγχου. Για καθεμία: ποια εργαλεία πρέπει να κληθούν, ποιες λέξεις πρέπει να έχει η απάντηση, και η σωστή απάντηση. Μία είναι παγίδα: δεν απαντιέται από τα έγγραφα.",
+ fns:[],talks:["Το διαβάζει το run_eval.py"],when:"Το αλλάζεις όταν βάζεις νέα έγγραφα.",
+ say:"Σταθερό σύνολο ελέγχου, αντίστοιχο ενός test set στη μηχανική μάθηση."},
+runeval:{x:250,y:390,t:"run_eval.py",s:"ο επιθεωρητής",kind:"Αρχείο Python",
+ what:"Τρέχει τον agent σε όλες τις ερωτήσεις ελέγχου και κάνει τρεις ελέγχους: σωστά εργαλεία, σωστές λέξεις, και βαθμό 1-5 από ένα δεύτερο Gemini (LLM-as-judge). Μετράει χρόνο και tokens και γράφει αναφορά.",
+ fns:["judge: ζητάει από το Gemini βαθμό και αιτιολόγηση σε JSON","main: για κάθε ερώτηση ask, έλεγχοι, μέσοι όροι, αποθήκευση"],
+ talks:["Διαβάζει το eval_set.json","Καλεί τον agent (agent.py)","Καλεί το Gemini ως κριτή","Γράφει το report.md"],
+ when:"Με python run_eval.py, μετά από κάθε αλλαγή (μοντέλο, prompt, ρυθμίσεις).",
+ say:"Μετά από κάθε αλλαγή εκτελείται το evaluation, ώστε να επιβεβαιώνεται στην πράξη ότι δεν χάλασε τίποτα. Με αυτόν τον τρόπο επιλέχθηκε το Flash-Lite."},
+report:{x:460,y:390,t:"report.md",s:"αποτελέσματα",kind:"Αρχείο που φτιάχνεται αυτόματα",
+ what:"Η αναφορά του eval: ποσοστά επιτυχίας, μέσος βαθμός, μέσος χρόνος και tokens, και πίνακας ανά ερώτηση.",
+ fns:[],talks:["Το γράφει το run_eval.py"],when:"Μετά από κάθε eval.",
+ say:"9/9 επιτυχίες, μέσος βαθμός 5/5, περίπου 7 δευτερόλεπτα ανά ερώτηση. Το σύνολο ελέγχου είναι μικρό, άρα τα αποτελέσματα αποτελούν ένδειξη και όχι απόδειξη ποιότητας."},
+config:{x:250,y:510,t:"config.py + .env",s:"ρυθμίσεις και κλειδί, τα διαβάζουν όλοι",w:380,h:50,kind:"Ρυθμίσεις",
+ what:"Το .env κρατάει το API key και το όνομα του μοντέλου, χωριστά από τον κώδικα, ώστε να μην ανέβουν ποτέ στο GitHub. Το config.py τα διαβάζει και κρατάει όλες τις ρυθμίσεις σε ένα σημείο. Έχει και το with_retry: αν η Google απαντήσει 429 ή 503, περιμένει και ξαναδοκιμάζει.",
+ fns:["with_retry: ξαναδοκιμάζει μετά από 5, 10, 20 δευτερόλεπτα","estimate_cost: κόστος από tokens, εφόσον οριστούν τιμές"],
+ talks:["Το χρησιμοποιούν ingest.py, tools.py, agent.py, chat.py, run_eval.py"],when:"Πάντα, στο παρασκήνιο.",
+ say:"Οι ρυθμίσεις βρίσκονται σε ένα σημείο και το κλειδί εκτός κώδικα. Έτσι η αλλαγή μοντέλου γίνεται με μία γραμμή, χωρίς αλλαγή στον κώδικα."}
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const G=document.getElementById('nodes');
+G.innerHTML=Object.entries(N).map(([k,n])=>{const w=n.w||170,h=n.h||56,cx=n.x+w/2;return `<g class="n${n.g?' g':''}" id="n-${k}" data-k="${k}" tabindex="0" role="button" aria-label="${esc(n.t)}"><rect x="${n.x}" y="${n.y}" width="${w}" height="${h}" rx="8"/><text class="t1" x="${cx}" y="${n.y+(h>50&&!n.h?22:20)}" text-anchor="middle">${esc(n.t)}</text><text class="t2" x="${cx}" y="${n.y+(n.h?38:41)}" text-anchor="middle">${esc(n.s)}</text></g>`}).join('');
+const P=document.getElementById('panel');
+function show(k){const n=N[k];document.querySelectorAll('.n').forEach(e=>e.classList.toggle('sel',e.dataset.k===k));
+P.innerHTML=`<div class="kind">${esc(n.kind)}</div><h3>${esc(n.t)}</h3><p>${esc(n.what)}</p>`+
+(n.fns.length?`<div class="lab">Συναρτήσεις και κομμάτια</div><ul>${n.fns.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:'')+
+`<div class="lab">Με ποιον μιλάει</div><ul>${n.talks.map(f=>`<li>${esc(f)}</li>`).join('')}</ul><div class="lab">Πότε τρέχει</div><p>${esc(n.when)}</p><div class="lab">Συνοπτικά</div><div class="say">«${esc(n.say)}»</div>`}
+G.addEventListener('click',e=>{const g=e.target.closest('.n');if(g)show(g.dataset.k)});
+G.addEventListener('keydown',e=>{const g=e.target.closest('.n');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();show(g.dataset.k)}});
+show('agent');
+
+const S=[
+{t:"Ετοιμασία, μία φορά",x:"Αρχικά εκτελείται το python ingest.py. Τα έγγραφα του docs/ κόβονται σε κομμάτια, το Gemini τα κάνει αριθμούς, και όλα αποθηκεύονται στο index/.",on:["docs","ingest","embed","index"]},
+{t:"Ο χρήστης υποβάλλει ερώτηση",x:"Στο τερματικό εκτελείται το chat.py. Ο χρήστης πληκτρολογεί την ερώτηση για το κλιματιστικό και πατά Enter.",on:["chat"]},
+{t:"Το chat.py τη δίνει στον agent",x:"Το chat.py καλεί agent.ask(ερώτηση). Από εδώ και πέρα αναλαμβάνει ο βρόχος του agent.py.",on:["chat","agent"]},
+{t:"Βήμα 1: ο agent ρωτάει το Gemini",x:"Το agent.py στέλνει μέσω API τη συζήτηση, τους κανόνες και το «μενού» με τα δύο εργαλεία.",on:["agent","llm"]},
+{t:"Το Gemini ζητάει αναζήτηση",x:"Το Gemini δεν απαντά ακόμα. Λέει: «Δεν ξέρω την τιμή. Θέλω search_documents με query ‹ημερήσια χρέωση›».",on:["llm"]},
+{t:"Ο κώδικας ψάχνει στα έγγραφα",x:"Το agent.py καλεί το εργαλείο στο tools.py. Η ερώτηση γίνεται αριθμοί (Gemini embeddings), συγκρίνεται με όλα τα κομμάτια του index/, και επιστρέφονται τα 4 πιο σχετικά. Βρίσκει 0,18 € ανά kWh.",on:["agent","tools","embed","index"]},
+{t:"Βήμα 2: ξανά στο Gemini",x:"Το agent.py στέλνει όλη τη συζήτηση μαζί με τα αποτελέσματα της αναζήτησης. Το Gemini λέει: «Θέλω calculate_energy_cost(1200, 8, 30, 0.18)».",on:["agent","llm"]},
+{t:"Ο κώδικας κάνει την πράξη",x:"Το tools.py υπολογίζει με Python: 1200/1000 × 8 × 30 = 288 kWh, × 0,18 = 51,84 €. Χωρίς λάθος.",on:["agent","tools"]},
+{t:"Βήμα 3: η τελική απάντηση",x:"Το agent.py στέλνει το αποτέλεσμα. Το Gemini δεν ζητάει άλλο εργαλείο και γράφει: «Το κόστος είναι 51,84 €». Ο βρόχος κάνει break.",on:["agent","llm"]},
+{t:"Εμφάνιση της απάντησης",x:"Το chat.py τυπώνει τα εργαλεία που κλήθηκαν, την απάντηση με την πηγή, και [3 steps, 5.94s, 4184 in / 143 out tokens].",on:["chat"]}
+];
+const W=[["Χρήστης","γράφει την ερώτηση στο chat.py"],["agent.py","→ Gemini: ερώτηση + κανόνες + εργαλεία"],["Gemini","«θέλω search_documents»"],["tools.py","ψάχνει, βρίσκει 0,18 €"],["agent.py","→ Gemini: όλα + αποτέλεσμα"],["Gemini","«θέλω calculate_energy_cost»"],["tools.py","υπολογίζει 51,84 €"],["agent.py","→ Gemini: όλα + αποτέλεσμα"],["Gemini","«Το κόστος είναι 51,84 €»"]];
+document.getElementById('ping').innerHTML=W.map(([a,b])=>`<div class="ping"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('');
+let i=0;const $=id=>document.getElementById(id);
+$('sdots').innerHTML=S.map(()=>'<span></span>').join('');
+function step(){const s=S[i];$('snum').textContent=i;$('stitle').textContent=s.t;$('stext').textContent=s.x;
+$('swhere').textContent='Ανάβουν στον χάρτη: '+s.on.map(k=>N[k].t).join(', ');
+[...$('sdots').children].forEach((d,j)=>d.classList.toggle('on',j<=i));
+document.querySelectorAll('.n').forEach(e=>e.classList.toggle('on',s.on.includes(e.dataset.k)));
+$('prev').disabled=i===0;$('next').textContent=i===S.length-1?'Από την αρχή':'Επόμενο'}
+$('next').addEventListener('click',()=>{i=i===S.length-1?0:i+1;step()});
+$('prev').addEventListener('click',()=>{if(i>0){i--;step()}});
+$('show').addEventListener('click',()=>$('map').scrollIntoView({behavior:'smooth',block:'center'}));
+document.addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('#map'))return;if(e.key==='ArrowRight'){$('next').click()}if(e.key==='ArrowLeft'){$('prev').click()}});
+step();
+
+const C=[["pip install -r requirements.txt","Κατεβάζει τις βιβλιοθήκες (google-genai, numpy, pypdf…) στο .venv. Μία φορά."],
+["notepad .env","Ορίζονται το API key και το μοντέλο. Μία φορά."],
+["python ingest.py","Φτιάχνει το index/ από τα έγγραφα. Μία φορά, ή όταν αλλάζουν τα έγγραφα."],
+["python chat.py","Συνομιλία με τον agent."],
+["python run_eval.py","Ελέγχει τον agent με τις 9 ερωτήσεις και γράφει το report.md. Μετά από κάθε αλλαγή."]];
+$('cmds').innerHTML=C.map(([c,d],j)=>`<div class="cmd"><div class="i">${j+1}</div><div><pre>${esc(c)}</pre><p>${esc(d)}</p></div></div>`).join('');
+
+const K=[["chat.py","agent.py","Του δίνει την ερώτηση με agent.ask()"],["run_eval.py","agent.py","Τρέχει τον agent σε κάθε ερώτηση ελέγχου"],["agent.py","Gemini LLM","Στέλνει τη συζήτηση και παίρνει αίτημα εργαλείου ή απάντηση"],["agent.py","tools.py","Εκτελεί το εργαλείο που ζήτησε το Gemini"],["tools.py","index/","Διαβάζει τα κομμάτια και τους αριθμούς τους"],["tools.py","Gemini embeddings","Μετατρέπει την ερώτηση σε αριθμούς"],["ingest.py","Gemini embeddings","Μετατρέπει τα κομμάτια των εγγράφων σε αριθμούς"],["run_eval.py","Gemini LLM","Του ζητάει να βαθμολογήσει κάθε απάντηση"],["όλα τα .py","config.py","Παίρνουν μοντέλο, ρυθμίσεις, retry"]];
+$('calls').innerHTML=K.map(([a,b,c])=>`<div class="call"><code>${esc(a)}</code><span class="ar2">→</span><code>${esc(b)}</code><span class="why">${esc(c)}</span></div>`).join('');
+
+const L=[["LLM","Μοντέλο που διαβάζει και γράφει κείμενο. Εδώ, το Gemini."],["Agent","LLM + εργαλεία + βρόχος. Το μοντέλο αποφασίζει, ο κώδικας εκτελεί."],["API","Ο τρόπος με τον οποίο ένα πρόγραμμα επικοινωνεί μέσω internet με το Gemini, με το API key για ταυτοποίηση."],["RAG","Πριν από την απάντηση ανακτώνται τα σχετικά τμήματα των εγγράφων, ώστε το μοντέλο να απαντά με βάση αυτά."],["Embedding","Κείμενο σε 3072 αριθμούς που αποτυπώνουν το νόημα."],["Chunk","Ένα κομμάτι εγγράφου, ~900 χαρακτήρες, με επικάλυψη με το διπλανό."],["Tool calling","Το μοντέλο ζητά ένα εργαλείο με συγκεκριμένες παραμέτρους και ο κώδικας το εκτελεί."],["System prompt","Οι μόνιμοι κανόνες που βλέπει το μοντέλο πριν από κάθε ερώτηση."],["Token","Τμήμα λέξης. Η χρέωση αφορά το input (ό,τι αποστέλλεται) και το output (ό,τι παράγεται)."],["Evaluation","Σταθερό σύνολο ερωτήσεων για τον έλεγχο ότι μια αλλαγή δεν χάλασε κάτι."]];
+$('gl').innerHTML=L.map(([a,b])=>`<div><b>${esc(a)}</b>${esc(b)}</div>`).join('');
+}
+</script>
+</body>
+</html>

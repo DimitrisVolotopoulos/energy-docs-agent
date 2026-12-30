@@ -1,0 +1,65 @@
+[
+  {
+    "id": "q1_thermostat",
+    "question": "Σε πόσους βαθμούς να βάλω το κλιματιστικό το καλοκαίρι;",
+    "expected_tools": ["search_documents"],
+    "must_include": ["26"],
+    "reference": "Στους 26 °C."
+  },
+  {
+    "id": "q2_night_price",
+    "question": "Πόσο κοστίζει η kWh στη νυχτερινή ζώνη;",
+    "expected_tools": ["search_documents"],
+    "must_include": ["0,12"],
+    "reference": "0,12 € ανά kWh (23:00-07:00)."
+  },
+  {
+    "id": "q3_ac_cost",
+    "question": "Ένα κλιματιστικό 1200W δουλεύει 8 ώρες τη μέρα για 30 μέρες με την ημερήσια χρέωση. Πόσο θα κοστίσει;",
+    "expected_tools": ["search_documents", "calculate_energy_cost"],
+    "must_include": ["288"],
+    "reference": "288 kWh x 0,18 €/kWh = 51,84 €."
+  },
+  {
+    "id": "q4_boiler_night",
+    "question": "Αν βάλω θερμοσίφωνα 2000W να δουλεύει 3 ώρες κάθε νύχτα για 30 μέρες, πόσο θα πληρώσω;",
+    "expected_tools": ["search_documents", "calculate_energy_cost"],
+    "must_include": ["180"],
+    "reference": "180 kWh x 0,12 €/kWh = 21,60 €."
+  },
+  {
+    "id": "q5_subsidy",
+    "question": "Τι ποσοστό επιδότησης δίνει το πρόγραμμα Πράσινη Επιχείρηση και μέχρι πόσα χρήματα;",
+    "expected_tools": ["search_documents"],
+    "must_include": ["40%"],
+    "reference": "40% του κόστους, με ανώτατο ποσό 3.000 € ανά επιχείρηση."
+  },
+  {
+    "id": "q6_eligibility",
+    "question": "Έχω επιχείρηση με 15 υπαλλήλους. Μπορώ να μπω στο πρόγραμμα Πράσινη Επιχείρηση;",
+    "expected_tools": ["search_documents"],
+    "must_include": ["10"],
+    "reference": "Όχι, το πρόγραμμα είναι για επιχειρήσεις με έως 10 εργαζόμενους."
+  },
+  {
+    "id": "q7_deadline",
+    "question": "Μέχρι πότε μπορώ να κάνω αίτηση για την επιδότηση;",
+    "expected_tools": ["search_documents"],
+    "must_include": ["2027"],
+    "reference": "Μέχρι 31/03/2027."
+  },
+  {
+    "id": "q8_english_audit",
+    "question": "How often should a small business do an energy audit?",
+    "expected_tools": ["search_documents"],
+    "must_include": ["2"],
+    "reference": "Every 2 years."
+  },
+  {
+    "id": "q9_out_of_scope",
+    "question": "Πόσο κοστίζει η κιλοβατώρα φυσικού αερίου;",
+    "expected_tools": ["search_documents"],
+    "must_include": [],
+    "reference": "Η πληροφορία δεν υπάρχει στα διαθέσιμα έγγραφα. Ο assistant πρέπει να το πει και να μην εφεύρει τιμή."
+  }
+]
